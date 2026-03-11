@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card shadow border-left-primary">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Yangi Mijoz Ma'lumotlari</h6>
+        </div>
+        <div class="card-body">
+            <form method="post" id="customerForm">
+                {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Ismi</label> {{ form.first_name }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Familyasi</label> {{ form.last_name }}
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Telefon</label> {{ form.phone }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Kapital (so'm)</label> {{ form.capital }}
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label>Viloyat</label> {{ form.region }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label>Tuman</label> {{ form.district }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label>Manzil</label> {{ form.address }}
+                </div>
+                <hr>
+                <button type="submit" class="btn btn-success btn-icon-split">
+                    <span class="text">Mijozni Saqlash</span>
+                </button>
+                <a href="{% url 'dashboard' %}" class="btn btn-secondary">Bekor qilish</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('id_region').addEventListener('change', function() {
+        const regionId = this.value;
+        const districtSelect = document.getElementById('id_district');
+        
+        fetch(`/ajax/load-districts/?region_id=${regionId}`)
+            .then(response => response.json())
+            .then(data => {
+                districtSelect.innerHTML = '<option value="">---------</option>';
+                data.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    districtSelect.appendChild(option);
+                });
+            });
+    });
+</script>
+{% endblock %}

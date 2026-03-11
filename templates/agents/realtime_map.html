@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block title %}Agentlar Monitoringi | CRM{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+    #map { 
+        height: calc(100vh - 150px); 
+        width: 100%; 
+        border-radius: 15px; 
+        box-shadow: 0 4px 25px rgba(0,0,0,0.15); 
+        z-index: 1;
+    }
+    .agent-popup { text-align: center; font-family: 'Segoe UI', sans-serif; }
+    .status-badge { padding: 4px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; color: white; }
+    .online { background-color: #28a745; }
+    .offline { background-color: #dc3545; }
+    .legend {
+        background: white; padding: 10px; line-height: 18px; color: #555;
+        box-shadow: 0 0 15px rgba(0,0,0,0.2); border-radius: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    <div class="row">
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold text-primary"><i class="fas fa-satellite"></i> Agentlar Monitoringi</h4>
+                <div id="last-update-time" class="text-muted small">Oxirgi yangilanish: Hozir</div>
+            </div>
+            <div id="map"></div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card shadow-sm border-0" style="height: calc(100vh - 100px);">
+                <div class="card-header bg-white border-bottom-0 pt-3">
+                    <h5 class="fw-bold">Agentlar</h5>
+                    <input type="text" id="agentSearch" class="form-control form-control-sm" placeholder="Qidirish...">
+                </div>
+                <div class="card-body overflow-auto p-0" id="agent-list-sidebar">
+                    {% for agent in agents %}
+                    <div class="p-3 border-bottom agent-item" style="cursor: pointer;" onclick="focusAgent({{ agent.last_lat }}, {{ agent.last_lng }})">
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-bold">{{ agent.user.full_name }}</span>
+                            <span class="dot {% if agent.last_seen|timesince < '5 minutes' %}online{% else %}offline{% endif %}"></span>
+                        </div>
+                        <small class="text-muted">{{ agent.attached_region|default:"Hudud biriktirilmagan" }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // 1. Xaritani sozlash
+    var map = L.map('map').setView([41.311081, 69.240562], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    var agentMarkers = {}; // Markerni saqlash uchun ob'ekt
+
+    // 2. Markerni chizish funksiyasi
+    function addOrUpdateMarker(id, lat, lng, name, region, lastSeen) {
+        if (agentMarkers[id]) {
+            // Marker mavjud bo'lsa, joyini yangilaymiz
+            agentMarkers[id].setLatLng([lat, lng]);
+        } else {
+            // Yangi marker yaratamiz
+            var marker = L.marker([lat, lng]).addTo(map);
+            agentMarkers[id] = marker;
+        }
+        
+        agentMarkers[id].bindPopup(`
+            <div class="agent-popup">
+                <h6 class="mb-1">${name}</h6>
+                <p class="mb-1 small">${region}</p>
+                <span class="status-badge online">Hozir faol</span><br>
+                <small class="text-muted mt-1">Oxirgi faollik: ${lastSeen} oldin</small>
+            </div>
+        `);
+    }
+
+    // 3. Sahifa yuklanganda mavjud agentlarni chiqarish
+    {% for agent in agents %}
+        addOrUpdateMarker(
+            "{{ agent.id }}", 
+            {{ agent.last_lat }}, 
+            {{ agent.last_lng }}, 
+            "{{ agent.user.full_name }}", 
+            "{{ agent.attached_region }}",
+            "{{ agent.last_seen|timesince }}"
+        );
+    {% endfor %}
+
+    // 4. Avtomatik markazga olish
+    function focusAgent(lat, lng) {
+        map.setView([lat, lng], 14, { animate: true });
+    }
+
+    // 5. REAL-VAQTDA YANGILASH (AJAX so'rovi orqali)
+    function refreshAgentLocations() {
+        fetch('/agents/api/locations/') // Bu view-ni hozir yaratamiz
+            .then(res => res.json())
+            .then(data => {
+                data.agents.forEach(agent => {
+                    addOrUpdateMarker(agent.id, agent.lat, agent.lng, agent.name, agent.region, agent.last_seen);
+                });
+                document.getElementById('last-update-time').innerText = "Oxirgi yangilanish: " + new Date().toLocaleTimeString();
+            });
+    }
+
+    // Har 30 soniyada yangilab turish
+    setInterval(refreshAgentLocations, 30000);
+
+    // Qidiruv funksiyasi
+    document.getElementById('agentSearch').addEventListener('input', function(e) {
+        let val = e.target.value.toLowerCase();
+        document.querySelectorAll('.agent-item').forEach(item => {
+            let name = item.innerText.toLowerCase();
+            item.style.display = name.includes(val) ? 'block' : 'none';
+        });
+    });
+</script>
+{% endblock %}

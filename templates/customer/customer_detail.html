@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex align-items-center mb-4">
+        <a href="{% url 'customer_list' %}" class="btn btn-outline-secondary btn-sm mr-3">
+            <i class="fas fa-arrow-left"></i> Orqaga
+        </a>
+        <h2 class="h4 mb-0 text-gray-800">Mijoz Profili: {{ customer.first_name }} {{ customer.last_name }}</h2>
+    </div>
+
+    <div class="row">
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white">Shaxsiy ma'lumotlar</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <img class="img-profile rounded-circle img-thumbnail" 
+                             src="https://ui-avatars.com/api/?name={{ customer.full_name }}&background=4e73df&color=fff&size=128" 
+                             alt="Avatar">
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">
+                            <small class="text-muted d-block">F.I.O</small>
+                            <strong>{{ customer.full_name }}</strong>
+                        </li>
+                        <li class="list-group-item">
+                            <small class="text-muted d-block">Telefon raqami</small>
+                            <strong>{{ customer.phone }}</strong>
+                        </li>
+                        <li class="list-group-item">
+                            <small class="text-muted d-block">Ro'yxatdan o'tgan sana</small>
+                            <strong>{{ customer.created_at|date:"d.m.Y H:i" }}</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">Qo'shimcha tafsilotlar</h6>
+                    <span class="badge badge-success">Faol mijoz</span>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-sm-6">
+                            <h6 class="text-muted small">Hudud</h6>
+                            <p class="font-weight-bold text-dark">
+                                <i class="fas fa-map-marker-alt text-danger mr-2"></i>
+                                {{ customer.region.name }}, {{ customer.district.name }}
+                            </p>
+                        </div>
+                       <div class="col-sm-6">
+    <h6 class="text-muted small">Mas'ul Agent</h6>
+    <p class="font-weight-bold text-dark">
+        <i class="fas fa-user-tie text-info mr-2"></i>
+        {% if customer.owner_agent %}
+{{ customer.owner_agent.full_name|default:customer.owner_agent.email }}        {% else %}
+            <span class="text-muted font-italic">Agent biriktirilmagan</span>
+        {% endif %}
+    </p>
+</div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h6 class="text-muted small mb-3">Tizimdagi amallar</h6>
+                    <div class="d-flex flex-wrap">
+                        <a href="#" class="btn btn-sm btn-info mr-2 mb-2">
+                            <i class="fas fa-shopping-cart mr-1"></i> Buyurtmalar
+                        </a>
+                        <a href="#" class="btn btn-sm btn-success mr-2 mb-2">
+                            <i class="fas fa-money-bill-wave mr-1"></i> To'lovlar
+                        </a>
+                        <a href="#" class="btn btn-sm btn-warning mb-2 text-white">
+                            <i class="fas fa-edit mr-1"></i> Tahrirlash
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-body">
+                    <h6 class="font-weight-bold">Mijoz haqida qisqacha:</h6>
+                    <p class="text-muted small">
+                        Ushbu mijoz {{ customer.region.name }} viloyatidan biriktirilgan. 
+                        Oxirgi marta tizim orqali unga tegishli ma'lumotlar {{ customer.updated_at|naturaltime }} yangilangan.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

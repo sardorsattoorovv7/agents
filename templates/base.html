@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Agent CRM{% endblock %}</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #map { height: 450px; width: 100%; z-index: 1; border-radius: 10px; }
+        .leaflet-routing-container { display: none; } /* Marshrut tekstini yashirish */
+        .card { border: none; border-radius: 10px; }
+        .shadow-sm { box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important; }
+        .navbar { box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        
+        /* Tab stili uchun */
+        .swipe-tabs { display: flex; overflow-x: auto; white-space: nowrap; gap: 15px; border-bottom: 1px solid #dee2e6; }
+        .swipe-tab { padding: 8px 16px; cursor: pointer; color: #6c757d; border-bottom: 2px solid transparent; }
+        .swipe-tab.active { color: #0d6efd; border-bottom: 2px solid #0d6efd; font-weight: bold; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fas fa-satellite-dish me-2"></i>Agent CRM
+            </a>
+            <div class="navbar-nav ms-auto align-items-center">
+                {% if user.is_authenticated %}
+                <span class="nav-link text-white me-3">
+                    <i class="fas fa-user-circle me-1"></i> {{ user.full_name|default:user.email }}
+                    <span class="badge bg-light text-primary ms-1">{{ role }}</span>
+                </span>
+                <form action="{% url 'logout' %}" method="post" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-light btn-sm px-3 shadow-sm fw-bold text-danger">
+                        <i class="fas fa-sign-out-alt me-1"></i> Chiqish
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    {% if user.is_authenticated and role == "Agent" %}
+    <script>
+        function updateAgentLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+
+                    fetch('/agents/update-location/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify({
+                            lat: lat,
+                            lng: lng
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => console.log("Joylashuv yangilandi:", data))
+                    .catch(error => console.error("GPS xatosi:", error));
+                }, function(error) {
+                    console.warn("GPS ruxsat berilmadi:", error.message);
+                }, {
+                    enableHighAccuracy: true
+                });
+            }
+        }
+
+        // Sahifa yuklanganda va har 5 daqiqada yangilash
+        updateAgentLocation();
+        setInterval(updateAgentLocation, 300000); 
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

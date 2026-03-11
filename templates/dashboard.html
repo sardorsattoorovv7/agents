@@ -1,0 +1,1253 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Dashboard - {{ role }}{% endblock %}
+
+{% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/apexcharts@3.35.0/dist/apexcharts.css">
+
+<style>
+    :root {
+        --primary: #4e73df;
+        --primary-light: #e0e7ff;
+        --primary-dark: #2e59d9;
+        --secondary: #6c757d;
+        --success: #00c9a7;
+        --warning: #ffc107;
+        --danger: #ef4444;
+        --dark: #1e293b;
+        --light: #f8fafc;
+        --gray: #94a3b8;
+        --gray-light: #f1f5f9;
+        --border-radius: 16px;
+        --box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        --box-shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.15);
+        --transition: all 0.3s ease;
+    }
+    
+    body { 
+        background-color: #f4f7fe; 
+        color: var(--dark); 
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        overflow-x: hidden;
+    }
+    
+    /* KPI Cards - Mobile Optimized */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    
+    @media (min-width: 768px) {
+        .kpi-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+    }
+    
+    .kpi-card { 
+        transition: var(--transition); 
+        border: none; 
+        border-radius: var(--border-radius);
+        overflow: hidden;
+        background: white;
+        padding: 15px;
+        position: relative;
+        min-height: 120px;
+    }
+    
+    @media (min-width: 768px) {
+        .kpi-card {
+            padding: 20px;
+            min-height: 140px;
+        }
+    }
+    
+    .kpi-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary), #6c8eff);
+    }
+    
+    .kpi-icon { 
+        width: 40px; 
+        height: 40px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        border-radius: 10px; 
+        font-size: 1.2rem;
+        margin-bottom: 12px;
+    }
+    
+    @media (min-width: 768px) {
+        .kpi-icon {
+            width: 50px;
+            height: 50px;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+    }
+    
+    .kpi-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin-bottom: 5px;
+        line-height: 1.2;
+    }
+    
+    @media (min-width: 768px) {
+        .kpi-value {
+            font-size: 2rem;
+        }
+    }
+    
+    .kpi-label {
+        font-size: 0.75rem;
+        color: var(--gray);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    @media (min-width: 768px) {
+        .kpi-label {
+            font-size: 0.875rem;
+        }
+    }
+    
+    /* Progress Bars */
+    .progress {
+        height: 6px;
+        border-radius: 10px;
+        background-color: var(--gray-light);
+        overflow: hidden;
+        margin-top: 8px;
+    }
+    
+    .progress-bar {
+        background: linear-gradient(90deg, var(--primary), #6c8eff);
+        border-radius: 10px;
+        transition: width 1s ease-in-out;
+    }
+    
+    /* Mobile Header */
+    .mobile-header {
+        background: white;
+        padding: 15px;
+        border-radius: var(--border-radius);
+        margin-bottom: 15px;
+        position: relative;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    
+    .avatar-box { 
+        width: 40px; 
+        height: 40px; 
+        background: linear-gradient(135deg, var(--primary), #6c8eff);
+        color: white; 
+        border-radius: 10px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        font-weight: 700;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+    
+    /* Main Content */
+    .main-content {
+        padding-bottom: 70px;
+    }
+    
+    @media (min-width: 768px) {
+        .main-content {
+            padding-bottom: 20px;
+        }
+    }
+    
+    /* Mobile Menu Button */
+    .mobile-menu-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: var(--primary-light);
+        border: none;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+    
+    /* Map Container */
+    .map-container {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 15px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    
+    #map { 
+        height: 300px; 
+        width: 100%; 
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    
+    @media (min-width: 768px) {
+        #map {
+            height: 400px;
+        }
+    }
+    
+    /* District List */
+    .district-list {
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 5px;
+    }
+    
+    .district-item { 
+        background-color: white; 
+        transition: var(--transition); 
+        cursor: pointer; 
+        border: 2px solid transparent;
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .district-item.active { 
+        border-color: var(--primary); 
+        background-color: var(--primary-light);
+    }
+    
+    .district-info {
+        flex: 1;
+        min-width: 0;
+    }
+    
+    .district-name {
+        font-weight: 600;
+        color: var(--dark);
+        font-size: 0.9rem;
+        margin-bottom: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    /* Status Dots */
+    .status-dot { 
+        width: 10px; 
+        height: 10px; 
+        border-radius: 50%; 
+        display: inline-block;
+        margin-right: 5px;
+        vertical-align: middle;
+    }
+    
+    .dot-visited { background-color: var(--success); }
+    .dot-pending { background-color: var(--warning); }
+    .dot-not-visited { background-color: var(--gray); }
+    
+    /* Quick Actions */
+    .quick-actions {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin: 15px 0;
+    }
+    
+    @media (min-width: 768px) {
+        .quick-actions {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+    }
+    
+    .quick-action {
+        background: white;
+        border: 2px solid var(--gray-light);
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        transition: var(--transition);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none !important;
+    }
+    
+    .quick-action:hover, .quick-action:active {
+        border-color: var(--primary);
+        background: var(--primary-light);
+        transform: translateY(-2px);
+    }
+    
+    .quick-action-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: white;
+    }
+    
+    .quick-action-primary .quick-action-icon {
+        background: linear-gradient(135deg, var(--primary), #6c8eff);
+    }
+    
+    .quick-action-success .quick-action-icon {
+        background: linear-gradient(135deg, var(--success), #00d4aa);
+    }
+    
+    .quick-action-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--dark);
+    }
+    
+    /* Stats Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin: 15px 0;
+    }
+    
+    @media (min-width: 768px) {
+        .stats-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--dark);
+        margin-bottom: 5px;
+    }
+    
+    .stat-label {
+        font-size: 0.75rem;
+        color: var(--gray);
+        font-weight: 600;
+    }
+    
+    /* Swipeable Tabs */
+    .swipe-tabs {
+        display: flex;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 10px 0;
+        margin-bottom: 15px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+    
+    .swipe-tabs::-webkit-scrollbar {
+        display: none;
+    }
+    
+    .swipe-tab {
+        padding: 8px 20px;
+        background: white;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.85rem;
+        color: var(--gray);
+        margin-right: 10px;
+        white-space: nowrap;
+        border: 2px solid transparent;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+    
+    .swipe-tab.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+    
+    /* Mobile Search */
+    .mobile-search {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        z-index: 1001;
+        padding: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        display: none;
+    }
+    
+    .mobile-search.active {
+        display: block;
+    }
+    
+    .search-input {
+        width: 100%;
+        padding: 12px 45px 12px 15px;
+        border: 2px solid var(--gray-light);
+        border-radius: 25px;
+        font-size: 14px;
+        transition: var(--transition);
+    }
+    
+    .search-input:focus {
+        border-color: var(--primary);
+        outline: none;
+    }
+    
+    .search-close {
+        position: absolute;
+        right: 25px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--gray);
+        font-size: 1.2rem;
+    }
+    
+    /* Chart Container */
+    .chart-container {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 15px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    
+    /* Animations */
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .animate-slide-up {
+        animation: slideUp 0.3s ease-out;
+    }
+    
+    /* Badges */
+    .badge-status {
+        padding: 4px 10px;
+        border-radius: 15px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+    }
+    
+    .badge-active { background: rgba(0, 201, 167, 0.1); color: var(--success); }
+    .badge-inactive { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+    
+    /* Utility Classes */
+    .text-small { font-size: 0.8rem; }
+    .text-xsmall { font-size: 0.7rem; }
+    .font-semibold { font-weight: 600; }
+    .flex-1 { flex: 1; }
+    .overflow-hidden { overflow: hidden; }
+    .truncate { 
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+</style>
+
+<!-- Mobile Search Overlay -->
+<div class="mobile-search" id="mobileSearch">
+    <div class="position-relative">
+        <input type="text" class="search-input" placeholder="Qidirish...">
+        <button class="search-close" onclick="Dashboard.hideSearch()">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+</div>
+
+<div class="container-fluid main-content">
+    <!-- Mobile Header -->
+    <div class="mobile-header animate-slide-up">
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <div class="avatar-box">{{ user.full_name|slice:":1"|upper }}</div>
+                <div class="overflow-hidden">
+                    <h4 class="font-semibold text-dark mb-1 truncate">
+                        {% if target_user != user %}
+                            {{ target_user.full_name|truncatechars:15 }}
+                        {% else %}
+                            Dashboard
+                        {% endif %}
+                    </h4>
+
+                    <p class="text-xsmall text-muted mb-0 truncate">
+                        <i class="fas fa-user-tag me-1"></i>{{ role }}
+                        {% if agent_region %}
+                            | <i class="fas fa-map-marker-alt me-1"></i>{{ agent_region.name|truncatechars:10 }}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="mobile-menu-btn" onclick="Dashboard.showSearch()">
+                    <i class="fas fa-search"></i>
+                </button>
+                <button class="mobile-menu-btn" onclick="Dashboard.refreshPage()">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Swipe Tabs -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-0">
+        <div class="d-flex align-items-center justify-content-between pr-3">
+            <div class="swipe-tabs px-3 mt-3">
+                <div class="swipe-tab active" data-tab="overview">Umumiy</div>
+                <div class="swipe-tab" data-tab="analytics">Analitika</div>
+                <div class="swipe-tab" data-tab="agents">Agentlar</div>
+                <div class="swipe-tab" data-tab="districts">Tumanlar</div>
+            </div>
+            
+            {% if role == "GD" %}
+            <div class="mt-2">
+                <a href="{% url 'agent_realtime_map' %}" class="btn btn-sm btn-primary shadow-sm rounded-pill px-3">
+                    <i class="fas fa-map-marker-alt fa-sm text-white-50 mr-1"></i>
+                    Agentlar Xaritasi
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<ul class="navbar-nav">
+    <li class="nav-item">
+        <a class="nav-link text-dark" href="{% url 'customer_list' %}">
+            <i class="fas fa-fw fa-users text-primary mr-2"></i>
+            <span>Mijozlar bazasi</span>
+        </a>
+    </li>
+</ul>
+    </div>
+
+    <!-- Tab Content -->
+    <div id="tabOverview" class="tab-content">
+        <!-- KPI Grid -->
+        <div class="kpi-grid animate-slide-up">
+            <div class="kpi-card">
+                <div class="kpi-icon bg-soft-primary">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <h6 class="kpi-label">Oylik Buyurtmalar</h6>
+                <h3 class="kpi-value">{{ kpi_orders_month|default:0|intcomma }}</h3>
+                <div class="progress">
+                    <div class="progress-bar" style="width: {{ kpi_orders_month|divide:orders_target|floatformat:1 }}%"></div>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon bg-soft-success">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <h6 class="kpi-label">Oylik Savdo</h6>
+                <h3 class="kpi-value">{{ kpi_sales_month|default:0|intcomma|slice:"-6"|default:0 }}M</h3>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon bg-soft-warning">
+                    <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <h6 class="kpi-label">To'lovlar</h6>
+                <h3 class="kpi-value">{{ kpi_payments_month|default:0|intcomma|slice:"-6"|default:0 }}M</h3>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon bg-soft-danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <h6 class="kpi-label">Ochiq Qarzlar</h6>
+                <h3 class="kpi-value">{{ kpi_open_debts|default:0|intcomma }}</h3>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="animate-slide-up">
+            <h5 class="font-semibold text-dark mb-3 px-2">Tezkor Amallar</h5>
+            <div class="quick-actions">
+                <a href="{% url 'customer_create' %}" class="quick-action quick-action-primary">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <span class="quick-action-label">Mijoz</span>
+                </a>
+                
+                <a href="{% url 'order_create' %}" class="quick-action quick-action-success">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-cart-plus"></i>
+                    </div>
+                    <span class="quick-action-label">Buyurtma</span>
+                </a>
+                
+                <a href="{% url 'payment_create' %}" class="quick-action quick-action-primary">
+                    <div class="quick-action-icon">
+                        <i class="fas fa-money-check-alt"></i>
+                    </div>
+                    <span class="quick-action-label">To'lov</span>
+                </a>
+                
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div class="map-container animate-slide-up">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="font-semibold text-dark mb-0">Hududlar Xaritasi</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="Dashboard.locateUser()">
+                    <i class="fas fa-location-arrow"></i>
+                </button>
+            </div>
+            <div id="map"></div>
+            <div class="row g-2 text-center mt-3">
+                <div class="col-4">
+                    <div class="p-2">
+                        <span class="status-dot dot-visited d-block mx-auto mb-1"></span>
+                        <small class="text-small text-muted">Borilgan</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2">
+                        <span class="status-dot dot-pending d-block mx-auto mb-1"></span>
+                        <small class="text-small text-muted">Rejalangan</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2">
+                        <span class="status-dot dot-not-visited d-block mx-auto mb-1"></span>
+                        <small class="text-small text-muted">Borilmagan</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="chart-container animate-slide-up">
+            <h5 class="font-semibold text-dark mb-3">So'nggi Faoliyat</h5>
+            <div id="salesChart" style="height: 250px;"></div>
+        </div>
+    </div>
+
+    <!-- Analytics Tab -->
+    <div id="tabAnalytics" class="tab-content" style="display: none;">
+        <div class="chart-container animate-slide-up">
+            <h5 class="font-semibold text-dark mb-3">Statistik Ma'lumotlar</h5>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">{{ kpi_orders_month|default:0 }}</div>
+                    <div class="stat-label">Oylik buyurtma</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ kpi_sales_month|default:0|intcomma|slice:"-6"|default:0 }}M</div>
+                    <div class="stat-label">Oylik savdo</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ kpi_customers|default:0 }}</div>
+                    <div class="stat-label">Mijozlar</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">{{ kpi_debt_amount|default:0|intcomma|slice:"-6"|default:0 }}M</div>
+                    <div class="stat-label">Qarzdorlik</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- District Progress -->
+        <div class="chart-container animate-slide-up">
+            <h5 class="font-semibold text-dark mb-3">Tumanlar Statistikasi</h5>
+            {% for district in sidebar_districts|slice:":5" %}
+            <div class="district-item mb-2">
+                <span class="status-dot {% if district.order_count > 0 %}dot-visited{% else %}dot-not-visited{% endif %}"></span>
+                <div class="district-info">
+                    <div class="d-flex justify-content-between">
+                        <div class="district-name">{{ district.name }}</div>
+                        <div class="text-small font-semibold">{{ district.order_count|default:0 }} ta</div>
+                    </div>
+                    <div class="text-xsmall text-muted">
+                        {{ district.agent_name|default:"Agent yo'q" }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Agents Tab -->
+    <div id="tabAgents" class="tab-content" style="display: none;">
+    {% if role == "GD" or role == "MANAGER" %}
+    <div class="chart-container animate-slide-up">
+        <h5 class="font-semibold text-dark mb-3">Agentlar Ro'yxati</h5>
+        <div class="district-list">
+            {% for agent in all_agents %}
+            <div class="district-item d-block"> <div class="d-flex align-items-center mb-2">
+                    <div class="avatar-box me-3">{{ agent.full_name|slice:":1"|upper }}</div>
+                    <div class="district-info">
+                        <div class="district-name">{{ agent.full_name }}</div>
+                        <div class="text-xsmall text-muted">
+                            Hozir: <b>{{ agent.agent_profile.attached_region.name|default:"Biriktirilmagan" }}</b>
+                        </div>
+                    </div>
+                </div>
+
+                {% if role == "GD" %}
+                <form action="{% url 'update_agent_region' %}" method="POST" class="mt-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="agent_id" value="{{ agent.id }}">
+                    <div class="input-group input-group-sm">
+                        <select name="region_id" class="form-select text-xsmall" onchange="this.form.submit()">
+                            <option value="">Viloyatni tanlang...</option>
+                            {% for region in all_regions %}
+                                <option value="{{ region.id }}" 
+                                    {% if region.id == agent.agent_profile.attached_region_id %}selected{% endif %}>
+                                    {{ region.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+    <!-- Districts Tab -->
+    <div id="tabDistricts" class="tab-content" style="display: none;">
+        <div class="chart-container animate-slide-up">
+            <h5 class="font-semibold text-dark mb-3">Tumanlar ({{ sidebar_districts|length }})</h5>
+            <div class="district-list">
+                {% for district in sidebar_districts %}
+                <div class="district-item" 
+                     onclick="Dashboard.showDistrict('{{ district.latitude|default:0 }}', '{{ district.longitude|default:0 }}', '{{ district.name }}')"
+                     data-district-id="{{ district.id }}">
+                    <span class="status-dot {% if district.order_count > 0 %}dot-visited{% else %}dot-not-visited{% endif %}"></span>
+                    <div class="district-info">
+                        <div class="district-name">{{ district.name }}</div>
+                        <div class="text-xsmall text-muted">
+                            {{ district.agent_name|default:"Agent yo'q" }}
+                        </div>
+                        <div class="d-flex gap-2 mt-1">
+                            <span class="text-xsmall">
+                                <i class="fas fa-users"></i> {{ district.customer_count|default:0 }}
+                            </span>
+                            <span class="text-xsmall">
+                                <i class="fas fa-shopping-cart"></i> {{ district.order_count|default:0 }}
+                            </span>
+                        </div>
+                    </div>
+                    <i class="fas fa-chevron-right text-muted"></i>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <i class="fas fa-map-marker-alt fa-2x text-muted mb-3"></i>
+                    <p class="text-muted">Tumanlar topilmadi</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- More Menu Modal -->
+<div class="modal fade" id="moreMenuModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-bottom">
+        <div class="modal-content">
+            <div class="modal-body p-0">
+                <div class="list-group list-group-flush">
+                  
+                    <button class="list-group-item list-group-item-action" data-bs-dismiss="modal">
+                        <i class="fas fa-times text-danger me-3"></i>
+                        Yopish
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.35.0/dist/apexcharts.min.js"></script>
+
+<script>
+    // Dashboard Module Pattern - to prevent multiple initializations
+    const Dashboard = (function() {
+        // Private variables
+        let map = null;
+        let userMarker = null;
+        let chart = null;
+        let isInitialized = false;
+        let searchInputListener = null;
+        
+        // Private methods
+        function initChart() {
+            if (chart) chart.destroy();
+            
+            var options = {
+                series: [{
+                    name: 'Savdo',
+                    data: [
+                        {{ kpi_sales_data.1|default:0 }},
+                        {{ kpi_sales_data.2|default:0 }},
+                        {{ kpi_sales_data.3|default:0 }},
+                        {{ kpi_sales_data.4|default:0 }},
+                        {{ kpi_sales_data.5|default:0 }},
+                        {{ kpi_sales_data.6|default:0 }},
+                        {{ kpi_sales_data.7|default:0 }}
+                    ]
+                }],
+                chart: {
+                    height: 250,
+                    type: 'line',
+                    toolbar: { show: false },
+                    zoom: { enabled: false }
+                },
+                colors: ['#4e73df'],
+                stroke: {
+                    curve: 'smooth',
+                    width: 3
+                },
+                grid: {
+                    borderColor: '#f1f5f9',
+                    strokeDashArray: 5
+                },
+                xaxis: {
+                    categories: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
+                    labels: {
+                        style: { 
+                            colors: '#94a3b8',
+                            fontSize: '10px'
+                        }
+                    }
+                },
+                yaxis: {
+                    labels: {
+                        style: { colors: '#94a3b8', fontSize: '10px' },
+                        formatter: function(value) {
+                            if (value >= 1000000) return (value/1000000).toFixed(1) + 'M';
+                            if (value >= 1000) return (value/1000).toFixed(1) + 'K';
+                            return value;
+                        }
+                    }
+                },
+                tooltip: {
+                    y: {
+                        formatter: function(value) {
+                            return new Intl.NumberFormat('uz-UZ').format(value) + ' so\'m';
+                        }
+                    }
+                }
+            };
+
+            chart = new ApexCharts(document.querySelector("#salesChart"), options);
+            chart.render();
+        }
+        
+        function initMap() {
+            // Destroy existing map
+            if (map) {
+                map.remove();
+                map = null;
+                userMarker = null;
+            }
+            
+            // Create new map
+            map = L.map('map').setView([41.31108, 69.24056], 10);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 18
+            }).addTo(map);
+
+            // Add district markers
+            document.querySelectorAll('[data-district-id]').forEach(function(item) {
+                var name = item.querySelector('.district-name').textContent;
+                var hasOrders = item.querySelector('.status-dot').classList.contains('dot-visited');
+                var lat = parseFloat(item.getAttribute('onclick').match(/showDistrict\('([^']*)'/)[1]);
+                var lng = parseFloat(item.getAttribute('onclick').match(/showDistrict\('[^']*', '([^']*)'/)[1]);
+                
+                if (lat && lng && lat !== 0 && lng !== 0) {
+                    L.marker([lat, lng]).addTo(map)
+                        .bindPopup(`<b>${name}</b><br>${hasOrders ? 'Borilgan' : 'Borilmagan'}`);
+                }
+            });
+
+            // User location
+            userMarker = L.marker([41.31108, 69.24056]).addTo(map)
+                .bindPopup("Sizning joylashuvingiz");
+        }
+        
+        function setupTabSwitching() {
+            document.querySelectorAll('.swipe-tab').forEach(tab => {
+                tab.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const tabName = this.getAttribute('data-tab');
+                    
+                    // Update tabs
+                    document.querySelectorAll('.swipe-tab').forEach(t => {
+                        t.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // Show/hide content
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.style.display = 'none';
+                    });
+                    
+                    document.getElementById('tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1)).style.display = 'block';
+                });
+            });
+        }
+        
+        function setupSearch() {
+            if (searchInputListener) {
+                document.querySelector('.search-input').removeEventListener('input', searchInputListener);
+            }
+            
+            searchInputListener = function(e) {
+                var query = this.value.toLowerCase();
+                var items = document.querySelectorAll('.district-item');
+                
+                items.forEach(item => {
+                    var text = item.querySelector('.district-name').textContent.toLowerCase();
+                    item.style.display = text.includes(query) ? 'flex' : 'none';
+                });
+            };
+            
+            const searchInput = document.querySelector('.search-input');
+            if (searchInput) {
+                searchInput.addEventListener('input', searchInputListener);
+            }
+        }
+        
+        function showToast(message, type = 'info') {
+            // Remove existing toast
+            var existing = document.querySelector('.mobile-toast');
+            if (existing) existing.remove();
+            
+            // Create toast
+            var toast = document.createElement('div');
+            toast.className = `mobile-toast alert alert-${type} shadow-sm`;
+            toast.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-${getToastIcon(type)} me-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            // Style toast
+            toast.style.cssText = `
+                position: fixed;
+                top: 70px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 9999;
+                min-width: 250px;
+                max-width: 90%;
+                border-radius: 10px;
+                padding: 10px 15px;
+                animation: slideDown 0.3s ease;
+            `;
+            
+            document.body.appendChild(toast);
+            
+            // Auto remove
+            setTimeout(() => {
+                toast.style.animation = 'slideUp 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        function getToastIcon(type) {
+            switch(type) {
+                case 'success': return 'check-circle';
+                case 'error': return 'exclamation-circle';
+                case 'warning': return 'exclamation-triangle';
+                default: return 'info-circle';
+            }
+        }
+        
+        // Public API
+        return {
+            init: function() {
+                if (isInitialized) {
+                    console.log('Dashboard already initialized');
+                    return;
+                }
+                
+                try {
+                    initChart();
+                    initMap();
+                    setupTabSwitching();
+                    setupSearch();
+                    
+                    // Add global event listeners
+                    document.addEventListener('keydown', function(e) {
+                        if (e.key === 'Escape') Dashboard.hideSearch();
+                    });
+                    
+                    isInitialized = true;
+                    console.log('Dashboard initialized successfully');
+                } catch (error) {
+                    console.error('Dashboard initialization error:', error);
+                }
+            },
+            
+            destroy: function() {
+                if (chart) {
+                    chart.destroy();
+                    chart = null;
+                }
+                
+                if (map) {
+                    map.remove();
+                    map = null;
+                    userMarker = null;
+                }
+                
+                if (searchInputListener) {
+                    document.querySelector('.search-input')?.removeEventListener('input', searchInputListener);
+                    searchInputListener = null;
+                }
+                
+                isInitialized = false;
+            },
+            
+            refreshPage: function() {
+                showToast('Yangilanmoqda...', 'info');
+                
+                // Add loading class to refresh button
+                const refreshBtn = document.querySelector('.mobile-menu-btn[onclick*="refreshPage"]');
+                if (refreshBtn) {
+                    refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                    refreshBtn.disabled = true;
+                }
+                
+                // Use a small delay before reload to show the loading state
+                setTimeout(() => {
+                    window.location.reload();
+                }, 500);
+            },
+            
+            locateUser: function() {
+                if (navigator.geolocation) {
+                    showToast('Joylashuv aniqlanmoqda...', 'info');
+                    
+                    navigator.geolocation.getCurrentPosition(
+                        function(position) {
+                            var lat = position.coords.latitude;
+                            var lng = position.coords.longitude;
+                            
+                            // --- SHU YERDAN FETCH BOSHLANADI ---
+                            fetch('/agents/update-location/', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': '{{ csrf_token }}' // Bu base.html orqali keladi
+                                },
+                                body: JSON.stringify({
+                                    lat: lat,
+                                    lng: lng
+                                })
+                            })
+                            .then(response => {
+                                if (!response.ok) throw new Error('Serverda xato!');
+                                return response.json();
+                            })
+                            .then(data => {
+                                // Muvaffaqiyatli bo'lsa, xaritada ko'rsatamiz
+                                if (userMarker) {
+                                    userMarker.setLatLng([lat, lng]);
+                                    map.setView([lat, lng], 13);
+                                    showToast('Joylashuv bazada yangilandi', 'success');
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Xatolik:', error);
+                                showToast('Bazaga saqlashda muammo bo\'ldi', 'error');
+                            });
+                            // --- FETCH TUGADI ---
+
+                        },
+                        function(error) {
+                            showToast('Joylashuvni aniqlab bo\'lmadi', 'error');
+                        }
+                    );
+                } else {
+                    showToast('Geolocation qo\'llab-quvvatlanmaydi', 'error');
+                }
+            },
+            showDistrict: function(lat, lng, name) {
+                lat = parseFloat(lat);
+                lng = parseFloat(lng);
+                
+                if (!lat || !lng || lat === 0 || lng === 0 || isNaN(lat) || isNaN(lng)) {
+                    showToast(name + ' tumanining koordinatalari yo\'q', 'error');
+                    return;
+                }
+                
+                if (map) {
+                    map.setView([lat, lng], 12);
+                    showToast(name + ' tumanga yo\'naltirildi', 'info');
+                }
+            },
+            
+            viewAgent: function(agentId) {
+                window.location.href = "{% url 'dashboard_with_pk' 0 %}".replace('0', agentId);
+            },
+            
+            showSearch: function() {
+                document.getElementById('mobileSearch').classList.add('active');
+                const searchInput = document.getElementById('mobileSearch').querySelector('input');
+                if (searchInput) {
+                    setTimeout(() => {
+                        searchInput.focus();
+                        searchInput.select();
+                    }, 100);
+                }
+            },
+            
+            hideSearch: function() {
+                document.getElementById('mobileSearch').classList.remove('active');
+                const searchInput = document.querySelector('.search-input');
+                if (searchInput) {
+                    searchInput.value = '';
+                    // Trigger search to reset list
+                    if (searchInputListener) {
+                        searchInputListener.call(searchInput, {target: searchInput});
+                    }
+                }
+            },
+            
+            showMoreMenu: function() {
+                var modal = new bootstrap.Modal(document.getElementById('moreMenuModal'));
+                modal.show();
+            }
+        };
+    })();
+
+    // Initialize dashboard on DOM ready
+    document.addEventListener('DOMContentLoaded', function() {
+        Dashboard.init();
+        {% if role == "Agent" %}
+            console.log("Avtomatik kuzatuv yoqildi (har 60 soniyada)");
+            // Birinchi marta darhol ishga tushiramiz, keyin har minutda
+            Dashboard.locateUser(); 
+            
+            setInterval(function() {
+                Dashboard.locateUser(); 
+            }, 60000); 
+        {% endif %}
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            Dashboard.destroy();
+        });
+        
+        // Add CSS animations if not already added
+        if (!document.querySelector('#dashboard-animations')) {
+            const style = document.createElement('style');
+            style.id = 'dashboard-animations';
+            style.textContent = `
+                @keyframes slideDown {
+                    from {
+                        opacity: 0;
+                        transform: translate(-50%, -20px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translate(-50%, 0);
+                    }
+                }
+                
+                @keyframes slideUp {
+                    from {
+                        opacity: 1;
+                        transform: translate(-50%, 0);
+                    }
+                    to {
+                        opacity: 0;
+                        transform: translate(-50%, -20px);
+                    }
+                }
+                
+                .modal-dialog-bottom {
+                    margin: 0;
+                    position: fixed;
+                    bottom: 0;
+                    left: 0;
+                    right: 0;
+                    max-width: 100%;
+                }
+                
+                .modal-dialog-bottom .modal-content {
+                    border-radius: 20px 20px 0 0;
+                    border: none;
+                }
+            `;
+            document.head.appendChild(style);
+        }
+    });
+    
+    // Handle turbolinks or other SPA frameworks
+    if (typeof Turbo !== 'undefined') {
+        document.addEventListener('turbo:load', function() {
+            Dashboard.init();
+        });
+        
+        document.addEventListener('turbo:before-render', function() {
+            Dashboard.destroy();
+        });
+    }
+</script>
+{% endblock %}
